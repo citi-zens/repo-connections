@@ -1,0 +1,15 @@
+# Ignore cloned repositories folder
+repos/
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# Environment files
+.env
+
+# VSCode or IDE configs
+.vscode/
+.idea/
+
+# Docker volumes (if any local files)

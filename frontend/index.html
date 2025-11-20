@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Impact Analysis Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb',
+                        secondary: '#64748b',
+                        success: '#10b981',
+                        danger: '#ef4444',
+                        warning: '#f59e0b',
+                        info: '#06b6d4',
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-sm border-b border-slate-200">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="bg-blue-600 p-3 rounded-lg">
+                        <i class="fas fa-project-diagram text-2xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">Impact Analysis Platform</h1>
+                        <p class="text-sm text-slate-500">Repository Dependency Tracker</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 text-sm">
+                    <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                    <span class="text-slate-600 font-medium">System Online</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="container mx-auto px-6 py-8">
+        
+        <!-- Clone & Analyze Section -->
+        <div class="mb-8 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div class="flex items-center mb-6">
+                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                    <i class="fas fa-code-branch text-blue-600"></i>
+                </div>
+                <h2 class="text-xl font-semibold text-slate-900">Repository Analysis</h2>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2 text-slate-700">Repository URLs (comma-separated)</label>
+                    <textarea 
+                        id="repoUrls" 
+                        rows="3" 
+                        class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-slate-900 placeholder-slate-400"
+                        placeholder="https://github.com/user/repo1.git, https://github.com/user/repo2.git"
+                    ></textarea>
+                </div>
+                
+                <button 
+                    onclick="cloneAndAnalyze()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition shadow-sm"
+                >
+                    <i class="fas fa-play mr-2"></i>Clone & Analyze
+                </button>
+                
+                <div id="cloneResults" class="mt-4"></div>
+            </div>
+        </div>
+
+        <!-- Repository Inventory Section -->
+        <div class="mb-8 bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div class="flex justify-between items-center mb-6">
+                <div class="flex items-center">
+                    <div class="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center mr-3">
+                        <i class="fas fa-boxes text-emerald-600"></i>
+                    </div>
+                    <h2 class="text-xl font-semibold text-slate-900">Repository Inventory</h2>
+                </div>
+                <button 
+                    onclick="loadInventory()" 
+                    class="bg-slate-600 hover:bg-slate-700 text-white font-semibold py-2 px-4 rounded-lg transition text-sm"
+                >
+                    <i class="fas fa-sync-alt mr-2"></i>Refresh
+                </button>
+            </div>
+            
+            <div id="inventoryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div class="col-span-full text-center text-slate-400 py-12">
+                    <i class="fas fa-spinner fa-spin text-4xl mb-3"></i>
+                    <p>Loading inventory...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Repository Dependents Section -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+            <div class="flex items-center mb-6">
+                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                    <i class="fas fa-network-wired text-purple-600"></i>
+                </div>
+                <h2 class="text-xl font-semibold text-slate-900">Repository Dependents Analysis</h2>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-medium mb-2 text-slate-700">Select Repository</label>
+                <div class="flex gap-3">
+                    <select 
+                        id="serviceName" 
+                        class="flex-1 px-4 py-3 bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition text-slate-900"
+                    >
+                        <option value="">-- Select a repository --</option>
+                    </select>
+                    
+                    <button 
+                        onclick="analyzeServiceDependents()" 
+                        class="bg-purple-600 hover:bg-purple-700 text-white font-semibold py-3 px-6 rounded-lg transition shadow-sm"
+                    >
+                        <i class="fas fa-search mr-2"></i>Find Dependents
+                    </button>
+                </div>
+            </div>
+            
+            <div id="dependentsResults"></div>
+        </div>
+
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-slate-900 bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-8 shadow-2xl flex flex-col items-center">
+            <div class="animate-spin rounded-full h-16 w-16 border-4 border-slate-200 border-t-blue-600 mb-4"></div>
+            <p class="text-slate-700 text-lg font-medium">Processing...</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        async function cloneAndAnalyze() {
+            const repoUrls = document.getElementById('repoUrls').value;
+            
+            if (!repoUrls.trim()) {
+                alert('Please enter at least one repository URL');
+                return;
+            }
+
+            showLoading();
+            
+            try {
+                const response = await axios.post(`${API_BASE}/clone-and-analyze`, {
+                    repo_urls: repoUrls
+                });
+
+                const resultsDiv = document.getElementById('cloneResults');
+                resultsDiv.innerHTML = `
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-lg p-4">
+                        <h3 class="font-semibold text-emerald-800 mb-3 flex items-center">
+                            <i class="fas fa-check-circle mr-2"></i>Analysis Complete
+                        </h3>
+                        <div class="flex gap-4 mb-4 text-sm">
+                            <div class="text-slate-600">
+                                <span class="font-semibold">Total:</span> ${response.data.total}
+                            </div>
+                            <div class="text-emerald-600">
+                                <span class="font-semibold">✓ Successful:</span> ${response.data.successful}
+                            </div>
+                            <div class="text-red-600">
+                                <span class="font-semibold">✗ Failed:</span> ${response.data.failed}
+                            </div>
+                        </div>
+                        <div class="space-y-2">
+                            ${response.data.results.map(r => `
+                                <div class="bg-white border border-slate-200 rounded-lg p-3">
+                                    <p class="font-semibold text-slate-800 mb-2">${r.repo_name || r.repo_url}</p>
+                                    ${r.status === 'failed' ? `<p class="text-red-600 text-sm">${r.error}</p>` : `
+                                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                                            <div class="flex items-center text-slate-600">
+                                                <i class="fas fa-file-code text-blue-500 mr-2"></i>
+                                                <span>${r.files_processed} files</span>
+                                            </div>
+                                            <div class="flex items-center text-slate-600">
+                                                <i class="fas fa-server text-indigo-500 mr-2"></i>
+                                                <span>${r.patterns_found.controllers} controllers</span>
+                                            </div>
+                                            <div class="flex items-center text-slate-600">
+                                                <i class="fas fa-network-wired text-emerald-500 mr-2"></i>
+                                                <span>${r.patterns_found.apis} APIs</span>
+                                            </div>
+                                            <div class="flex items-center text-slate-600">
+                                                <i class="fas fa-database text-amber-500 mr-2"></i>
+                                                <span>${r.patterns_found.db_entities} entities</span>
+                                            </div>
+                                        </div>
+                                    `}
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+
+                loadInventory();
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('cloneResults').innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <p class="text-red-700"><i class="fas fa-exclamation-triangle mr-2"></i>Error: ${error.response?.data?.detail || error.message}</p>
+                    </div>
+                `;
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function loadInventory() {
+            const inventoryGrid = document.getElementById('inventoryGrid');
+            inventoryGrid.innerHTML = `
+                <div class="col-span-full text-center text-slate-400 py-12">
+                    <i class="fas fa-spinner fa-spin text-4xl mb-3"></i>
+                    <p>Loading inventory...</p>
+                </div>
+            `;
+            
+            try {
+                const response = await axios.get(`${API_BASE}/inventory`);
+                const inventory = response.data.inventory;
+
+                // Update repository dropdown
+                const serviceSelect = document.getElementById('serviceName');
+                serviceSelect.innerHTML = '<option value="">-- Select a repository --</option>' +
+                    inventory.map(item => `<option value="${item.service}">${item.service}</option>`).join('');
+
+                if (inventory.length === 0) {
+                    inventoryGrid.innerHTML = `
+                        <div class="col-span-full text-center text-slate-400 py-12">
+                            <i class="fas fa-inbox text-5xl mb-3"></i>
+                            <p class="text-lg">No repositories analyzed yet</p>
+                            <p class="text-sm">Clone repositories to get started</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                inventoryGrid.innerHTML = inventory.map(item => `
+                    <div class="bg-white border border-slate-200 rounded-lg p-5 hover:border-blue-300 hover:shadow-md transition cursor-pointer"
+                         onclick="selectService('${item.service}')">
+                        <div class="flex items-center mb-4">
+                            <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                <i class="fas fa-cube text-blue-600"></i>
+                            </div>
+                            <h3 class="font-semibold text-slate-900 text-lg truncate">${item.service}</h3>
+                        </div>
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center py-1">
+                                <span class="text-slate-600 text-sm flex items-center">
+                                    <i class="fas fa-server text-indigo-500 mr-2 w-4"></i>Controllers
+                                </span>
+                                <span class="font-semibold text-indigo-600">${item.controllers}</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1">
+                                <span class="text-slate-600 text-sm flex items-center">
+                                    <i class="fas fa-network-wired text-emerald-500 mr-2 w-4"></i>APIs
+                                </span>
+                                <span class="font-semibold text-emerald-600">${item.apis}</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1">
+                                <span class="text-slate-600 text-sm flex items-center">
+                                    <i class="fas fa-stream text-amber-500 mr-2 w-4"></i>Kafka
+                                </span>
+                                <span class="font-semibold text-amber-600">${item.kafka_topics}</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1">
+                                <span class="text-slate-600 text-sm flex items-center">
+                                    <i class="fas fa-database text-rose-500 mr-2 w-4"></i>Entities
+                                </span>
+                                <span class="font-semibold text-rose-600">${item.entities}</span>
+                            </div>
+                            <div class="flex justify-between items-center py-1">
+                                <span class="text-slate-600 text-sm flex items-center">
+                                    <i class="fas fa-plug text-purple-500 mr-2 w-4"></i>Feign
+                                </span>
+                                <span class="font-semibold text-purple-600">${item.feign_clients}</span>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Inventory error:', error);
+                inventoryGrid.innerHTML = `
+                    <div class="col-span-full bg-red-50 border border-red-200 rounded-lg p-4">
+                        <p class="text-red-700"><i class="fas fa-exclamation-triangle mr-2"></i>Error loading inventory: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function selectService(serviceName) {
+            document.getElementById('serviceName').value = serviceName;
+            document.getElementById('serviceName').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        async function analyzeServiceDependents() {
+            const serviceName = document.getElementById('serviceName').value;
+
+            if (!serviceName) {
+                alert('Please select a repository');
+                return;
+            }
+
+            showLoading();
+
+            try {
+                const response = await axios.get(`${API_BASE}/service-dependents/${encodeURIComponent(serviceName)}`);
+                const data = response.data.data;
+
+                const resultsDiv = document.getElementById('dependentsResults');
+                
+                resultsDiv.innerHTML = `
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-6">
+                        <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-200">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-cube text-purple-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-xl text-slate-900">${data.service}</h3>
+                                    <p class="text-sm text-slate-500">Repository Analysis</p>
+                                </div>
+                            </div>
+                            <div class="bg-purple-600 text-white px-6 py-3 rounded-lg text-center">
+                                <div class="text-3xl font-bold">${data.total_dependents}</div>
+                                <div class="text-sm opacity-90">Dependent${data.total_dependents !== 1 ? 's' : ''}</div>
+                            </div>
+                        </div>
+
+                        ${data.total_dependents === 0 ? `
+                            <div class="text-center py-12 text-slate-400">
+                                <i class="fas fa-info-circle text-5xl mb-3"></i>
+                                <p class="text-lg">No dependents found for this repository</p>
+                            </div>
+                        ` : `
+                            ${data.all_dependents.length > 0 ? `
+                                <div class="mb-6 bg-white border border-slate-200 rounded-lg p-4">
+                                    <h4 class="font-semibold text-slate-900 mb-3 flex items-center">
+                                        <i class="fas fa-sitemap text-purple-600 mr-2"></i>All Dependent Repositories
+                                    </h4>
+                                    <div class="flex flex-wrap gap-2">
+                                        ${data.all_dependents.map(dep => `
+                                            <span class="bg-purple-100 text-purple-700 px-3 py-1.5 rounded-lg text-sm font-medium">${dep}</span>
+                                        `).join('')}
+                                    </div>
+                                </div>
+                            ` : ''}
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                                ${data.dependents.direct.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h4 class="font-semibold text-blue-600 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-arrow-right mr-2"></i>Direct Dependencies (${data.dependents.direct.length})
+                                        </h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${data.dependents.direct.map(dep => `
+                                                <span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-md text-sm">${dep}</span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.dependents.via_service_calls.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h4 class="font-semibold text-indigo-600 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-code mr-2"></i>Via Service Calls (${data.dependents.via_service_calls.length})
+                                        </h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${data.dependents.via_service_calls.map(dep => `
+                                                <span class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-md text-sm">${dep}</span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.dependents.via_api_calls.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h4 class="font-semibold text-cyan-600 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-exchange-alt mr-2"></i>Via API Calls (${data.dependents.via_api_calls.length})
+                                        </h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${data.dependents.via_api_calls.map(dep => `
+                                                <span class="bg-cyan-50 text-cyan-700 px-3 py-1 rounded-md text-sm">${dep}</span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.dependents.via_feign.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h4 class="font-semibold text-emerald-600 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-plug mr-2"></i>Via Feign Clients (${data.dependents.via_feign.length})
+                                        </h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${data.dependents.via_feign.map(dep => `
+                                                <span class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-md text-sm">${dep}</span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.dependents.via_feign_clients.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h4 class="font-semibold text-teal-600 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-project-diagram mr-2"></i>Has Feign Clients (${data.dependents.via_feign_clients.length})
+                                        </h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${data.dependents.via_feign_clients.map(dep => `
+                                                <span class="bg-teal-50 text-teal-700 px-3 py-1 rounded-md text-sm">${dep}</span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.dependents.via_kafka.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h4 class="font-semibold text-amber-600 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-stream mr-2"></i>Via Kafka Topics (${data.dependents.via_kafka.length})
+                                        </h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${data.dependents.via_kafka.map(dep => `
+                                                <span class="bg-amber-50 text-amber-700 px-3 py-1 rounded-md text-sm">${dep}</span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.dependents.via_entities.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h4 class="font-semibold text-rose-600 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-database mr-2"></i>Via Shared Entities (${data.dependents.via_entities.length})
+                                        </h4>
+                                        <div class="flex flex-wrap gap-2">
+                                            ${data.dependents.via_entities.map(dep => `
+                                                <span class="bg-rose-50 text-rose-700 px-3 py-1 rounded-md text-sm">${dep}</span>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                ${data.resources.exposed_apis.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h5 class="font-semibold text-slate-900 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-network-wired text-purple-600 mr-2"></i>Exposed APIs (${data.resources.exposed_apis.length})
+                                        </h5>
+                                        <div class="space-y-1 max-h-40 overflow-y-auto">
+                                            ${data.resources.exposed_apis.map(api => `
+                                                <div class="text-xs bg-slate-50 px-2 py-1.5 rounded border border-slate-200 text-slate-700">${api}</div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.resources.kafka_topics.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h5 class="font-semibold text-slate-900 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-stream text-amber-600 mr-2"></i>Kafka Topics (${data.resources.kafka_topics.length})
+                                        </h5>
+                                        <div class="space-y-1 max-h-40 overflow-y-auto">
+                                            ${data.resources.kafka_topics.map(topic => `
+                                                <div class="text-xs bg-slate-50 px-2 py-1.5 rounded border border-slate-200 text-slate-700">${topic}</div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+
+                                ${data.resources.entities.length > 0 ? `
+                                    <div class="bg-white border border-slate-200 rounded-lg p-4">
+                                        <h5 class="font-semibold text-slate-900 mb-3 flex items-center text-sm">
+                                            <i class="fas fa-database text-rose-600 mr-2"></i>Entities (${data.resources.entities.length})
+                                        </h5>
+                                        <div class="space-y-1 max-h-40 overflow-y-auto">
+                                            ${data.resources.entities.map(entity => `
+                                                <div class="text-xs bg-slate-50 px-2 py-1.5 rounded border border-slate-200 text-slate-700">${entity}</div>
+                                            `).join('')}
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `}
+                    </div>
+                `;
+
+            } catch (error) {
+                console.error('Dependents analysis error:', error);
+                document.getElementById('dependentsResults').innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <p class="text-red-700"><i class="fas fa-exclamation-triangle mr-2"></i>Error: ${error.response?.data?.detail || error.message}</p>
+                    </div>
+                `;
+            } finally {
+                hideLoading();
+            }
+        }
+
+        window.addEventListener('load', () => {
+            loadInventory();
+        });
+    </script>
+</body>
+</html>
